@@ -193,6 +193,29 @@
             background: #fafafa;
         }
         .tree-table tr:last-child td { border-bottom: none; }
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .btn-action {
+            background: var(--surface);
+            color: var(--accent);
+            border: 2px solid var(--accent);
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        .btn-action:hover, .btn-action.active {
+            background: var(--accent);
+            color: #fff;
+        }
+        .d-none {
+            display: none !important;
+        }
     </style>
 </head>
 <body>
@@ -212,10 +235,17 @@
     </div>
 
     <div class="wrap">
-        <h1>Inventario</h1>
-        <p class="subtitle">Ferretería Guisella — catálogo y altas de producto</p>
+        <h1>Ferretería Guisella — catálogo y altas de producto</h1>
+        <p class="subtitle">Inventario</p>
 
-        <div class="form-container">
+        @auth
+        <div class="action-buttons">
+            <button class="btn-action" id="btn-toggle-agregar" onclick="toggleForm('agregar')">Agregar producto</button>
+            <button class="btn-action" id="btn-toggle-modificar" onclick="toggleForm('modificar')">Modificar producto</button>
+            <button class="btn-action" id="btn-toggle-eliminar" onclick="toggleForm('eliminar')" style="color: var(--danger); border-color: var(--danger);">Eliminar producto</button>
+        </div>
+
+        <div class="form-container d-none" id="container-agregar">
             <h3>Agregar producto</h3>
             @if (session('success'))
                 <div class="alert alert-success">
@@ -279,10 +309,119 @@
                             <p class="error-text">{{ $message }}</p>
                         @enderror
                     </div>
+                    <div class="field">
+                        <input type="date" name="fechacaducidad" value="{{ old('fechacaducidad') }}" placeholder="Fecha Caducidad" class="@error('fechacaducidad') is-invalid @enderror">
+                        @error('fechacaducidad')
+                            <p class="error-text">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="field">
+                        <input type="number" name="id_color" value="{{ old('id_color') }}" placeholder="ID Color" class="@error('id_color') is-invalid @enderror">
+                        @error('id_color')
+                            <p class="error-text">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="field">
+                        <input type="number" name="id_medida" value="{{ old('id_medida') }}" placeholder="ID Medida" class="@error('id_medida') is-invalid @enderror">
+                        @error('id_medida')
+                            <p class="error-text">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="field">
+                        <input type="number" name="id_volumen" value="{{ old('id_volumen') }}" placeholder="ID Volumen" class="@error('id_volumen') is-invalid @enderror">
+                        @error('id_volumen')
+                            <p class="error-text">{{ $message }}</p>
+                        @enderror
+                    </div>
                     <button type="submit" class="btn-save">Guardar</button>
                 </div>
             </form>
         </div>
+
+        <div class="form-container d-none" id="container-modificar">
+            <h3>Modificar producto</h3>
+            <p id="modificar-error-msg" class="error-text d-none" style="margin-bottom: 12px;"></p>
+            @if ($errors->has('form_modificar'))
+                <div class="alert alert-error">
+                    {{ $errors->first('form_modificar') }}
+                </div>
+            @endif
+            <form id="form-modificar" action="{{ url('productos') }}" method="POST">
+                @csrf
+                @method('PUT')
+                <div class="form-grid">
+                    <div class="field">
+                        <input type="number" id="idproducto-modificar" name="idproducto" placeholder="ID producto a modificar" required>
+                    </div>
+                    <div class="field">
+                        <input type="text" id="modnombre" name="nombre" placeholder="Nombre" required>
+                    </div>
+                    <div class="field">
+                        <input type="text" id="moddescripcion" name="descripcion" placeholder="Descripción">
+                    </div>
+                    <div class="field">
+                        <input type="number" step="0.01" id="modprecio" name="precio" placeholder="Precio (Bs)" required>
+                    </div>
+                    <div class="field">
+                        <input type="number" id="modcantidad" name="cantidad" placeholder="Stock" required>
+                    </div>
+                    <div class="field">
+                        <input type="number" id="modmarca" name="id_marca" placeholder="ID marca" required>
+                    </div>
+                    <div class="field">
+                        <select id="modcategoria" name="id_categoria" required>
+                            <option value="">— Categoría —</option>
+                            @foreach($categorias_formulario as $cat)
+                                <option value="{{ $cat->idcategoria }}">
+                                    {{ $cat->id_categoria_padre ? '— ' : '' }}{{ $cat->nombre }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <input type="date" id="modfechacaducidad" name="fechacaducidad" placeholder="Fecha Caducidad">
+                    </div>
+                    <div class="field">
+                        <input type="number" id="modcolor" name="id_color" placeholder="ID Color">
+                    </div>
+                    <div class="field">
+                        <input type="number" id="modmedida" name="id_medida" placeholder="ID Medida">
+                    </div>
+                    <div class="field">
+                        <input type="number" id="modvolumen" name="id_volumen" placeholder="ID Volumen">
+                    </div>
+                    <button type="submit" class="btn-save">Actualizar</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="form-container d-none" id="container-eliminar" style="border-color: #fca5a5; background-color: #fef2f2;">
+            <h3 style="color: var(--danger);">Eliminar producto</h3>
+            <p id="eliminar-error-msg" class="error-text d-none" style="margin-bottom: 12px;"></p>
+            @if ($errors->has('form_eliminar'))
+                <div class="alert alert-error">
+                    {{ $errors->first('form_eliminar') }}
+                </div>
+            @endif
+            <form id="form-eliminar" action="{{ url('productos') }}" method="POST">
+                @csrf
+                @method('DELETE')
+                <div class="form-grid">
+                    <div class="field">
+                        <input type="number" id="idproducto-eliminar" name="idproducto" placeholder="ID producto a eliminar" required style="border-color: #fca5a5;">
+                    </div>
+                    <div class="field">
+                        <input type="text" id="elnombre" placeholder="Nombre (auto)" readonly style="background:#f1f5f9; cursor:not-allowed;">
+                    </div>
+                    <div class="field">
+                        <input type="text" id="elprecio" placeholder="Precio (auto)" readonly style="background:#f1f5f9; cursor:not-allowed;">
+                    </div>
+                    <button type="submit" class="btn-logout" onclick="return confirm('¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.');" style="grid-column: 1 / -1; margin-top:10px; width: 100%;">Eliminar permanentemente</button>
+                </div>
+            </form>
+        </div>
+
+        @endauth
 
         <div class="catalog">
             <h2>Catálogo</h2>
@@ -293,4 +432,107 @@
         </div>
     </div>
 </body>
+<script>
+    function toggleForm(tipo) {
+        document.getElementById('container-agregar').classList.add('d-none');
+        document.getElementById('container-modificar').classList.add('d-none');
+        document.getElementById('container-eliminar').classList.add('d-none');
+        document.getElementById('btn-toggle-agregar').classList.remove('active');
+        document.getElementById('btn-toggle-modificar').classList.remove('active');
+        document.getElementById('btn-toggle-eliminar').classList.remove('active');
+
+        if (tipo !== 'ninguno') {
+            document.getElementById('container-' + tipo).classList.remove('d-none');
+            document.getElementById('btn-toggle-' + tipo).classList.add('active');
+        }
+    }
+
+    // Al arrancar, si hay errores form, abrimos agregar. Si de form_modificar abrimos modificar.
+    @if(session('success') && request()->has('eliminar'))
+        // No abrir forms si se eliminó con exito
+    @elseif(session('success') && !request()->has('modificar'))
+        toggleForm('agregar');
+    @elseif($errors->has('form'))
+        toggleForm('agregar');
+    @elseif($errors->has('form_modificar') || request()->has('modificar'))
+        toggleForm('modificar');
+    @elseif($errors->has('form_eliminar'))
+        toggleForm('eliminar');
+    @endif
+
+    document.getElementById('idproducto-modificar').addEventListener('input', function() {
+        clearTimeout(window.modificarTimeout);
+        let errorMsg = document.getElementById('modificar-error-msg');
+        errorMsg.classList.add('d-none');
+        errorMsg.textContent = '';
+        
+        let id = this.value;
+        if (!id) return;
+
+        window.modificarTimeout = setTimeout(() => {
+            fetch('/api/producto/' + id)
+                .then(res => res.json())
+                .then(data => {
+                    if(data.success) {
+                        let p = data.producto;
+                        document.getElementById('modnombre').value = p.nombre;
+                        document.getElementById('moddescripcion').value = p.descripcion || '';
+                        document.getElementById('modprecio').value = p.precio;
+                        document.getElementById('modcantidad').value = p.cantidad;
+                        document.getElementById('modmarca').value = p.id_marca;
+                        document.getElementById('modcategoria').value = p.id_categoria;
+                        document.getElementById('modfechacaducidad').value = p.fechacaducidad || '';
+                        document.getElementById('modcolor').value = p.id_color || '';
+                        document.getElementById('modmedida').value = p.id_medida || '';
+                        document.getElementById('modvolumen').value = p.id_volumen || '';
+                        // Forzar el endpoint correcto en el formulario
+                        document.getElementById('form-modificar').action = "{{ url('productos') }}/" + id + "?modificar=1";
+                    } else {
+                        errorMsg.textContent = 'Ese producto no existe.';
+                        errorMsg.classList.remove('d-none');
+                    }
+                })
+                .catch(err => {
+                    errorMsg.textContent = 'Error al buscar el producto.';
+                    errorMsg.classList.remove('d-none');
+                });
+        }, 500); 
+    });
+
+    document.getElementById('idproducto-eliminar').addEventListener('input', function() {
+        clearTimeout(window.eliminarTimeout);
+        let errorMsg = document.getElementById('eliminar-error-msg');
+        errorMsg.classList.add('d-none');
+        errorMsg.textContent = '';
+        
+        let id = this.value;
+        if (!id) {
+            document.getElementById('elnombre').value = '';
+            document.getElementById('elprecio').value = '';
+            return;
+        }
+
+        window.eliminarTimeout = setTimeout(() => {
+            fetch('/api/producto/' + id)
+                .then(res => res.json())
+                .then(data => {
+                    if(data.success) {
+                        let p = data.producto;
+                        document.getElementById('elnombre').value = p.nombre;
+                        document.getElementById('elprecio').value = p.precio + ' Bs';
+                        document.getElementById('form-eliminar').action = "{{ url('productos') }}/" + id + "?eliminar=1";
+                    } else {
+                        errorMsg.textContent = 'Ese producto no existe.';
+                        errorMsg.classList.remove('d-none');
+                        document.getElementById('elnombre').value = '';
+                        document.getElementById('elprecio').value = '';
+                    }
+                })
+                .catch(err => {
+                    errorMsg.textContent = 'Error al buscar el producto.';
+                    errorMsg.classList.remove('d-none');
+                });
+        }, 500); 
+    });
+</script>
 </html>
